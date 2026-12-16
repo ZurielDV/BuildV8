@@ -534,7 +534,7 @@ create policy "software files read" on storage.objects for select using (
   bucket_id = 'software-files' and (
     (storage.foldername(name))[1] = auth.uid()::text
     or public.is_admin()
-    or exists (select 1 from public.software s where s.file_path = name and s.status = 'approved')
+    or exists (select 1 from public.software s where s.file_path = objects.name and s.status = 'approved')
   )
 );
 
