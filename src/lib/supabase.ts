@@ -1,9 +1,18 @@
 import { createClient, SupabaseClient } from '@supabase/supabase-js';
 
-const url = import.meta.env.VITE_SUPABASE_URL as string | undefined;
-const key = import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined;
+// Tidy up stray spaces or quote marks pasted in with the values.
+const clean = (v: unknown) => (typeof v === 'string' ? v.trim().replace(/^["']|["']$/g, '') : undefined) || undefined;
+const url = clean(import.meta.env.VITE_SUPABASE_URL);
+const key = clean(import.meta.env.VITE_SUPABASE_ANON_KEY);
 
-export const isConfigured = Boolean(url && key && !url.includes('your-project-ref'));
+export const configProblem: string | null =
+  !url && !key ? 'Neither VITE_SUPABASE_URL nor VITE_SUPABASE_ANON_KEY reached this build.'
+  : !url ? 'VITE_SUPABASE_URL did not reach this build (VITE_SUPABASE_ANON_KEY did).'
+  : !key ? 'VITE_SUPABASE_ANON_KEY did not reach this build (VITE_SUPABASE_URL did).'
+  : url.includes('your-project-ref') || url.includes('your-project-url') ? 'VITE_SUPABASE_URL still has the example text in it.'
+  : null;
+
+export const isConfigured = configProblem === null;
 
 // When Supabase isn't set up yet, we still create a client pointing nowhere so the
 // site renders and shows a friendly setup message instead of crashing.

@@ -1,7 +1,7 @@
 import { FormEvent, ReactNode, useEffect, useState } from 'react';
 import { Link, NavLink, useNavigate } from 'react-router-dom';
 import { useAuth } from '../lib/auth';
-import { isConfigured, supabase } from '../lib/supabase';
+import { configProblem, isConfigured, supabase } from '../lib/supabase';
 import type { Category, Software } from '../lib/types';
 import { Box, SoftwareIcon } from './ui';
 
@@ -143,8 +143,8 @@ export function SetupNotice() {
   if (isConfigured) return null;
   return (
     <div className="notice warn">
-      <b>Supabase isn't connected yet.</b> Add <code>VITE_SUPABASE_URL</code> and <code>VITE_SUPABASE_ANON_KEY</code> (see
-      <code> .env.example</code> and <code>SETUP.md</code>) and the site will come to life.
+      <b>Supabase isn't connected yet.</b> {configProblem} Add <code>VITE_SUPABASE_URL</code> and <code>VITE_SUPABASE_ANON_KEY</code> to
+      your host's environment variables (see <code>SETUP.md</code>), then rebuild the site.
     </div>
   );
 }
