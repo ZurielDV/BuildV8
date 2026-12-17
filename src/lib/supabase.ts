@@ -19,6 +19,16 @@ export const isConfigured = configProblem === null;
 export const supabase: SupabaseClient = createClient(
   isConfigured ? url! : 'https://example.invalid',
   isConfigured ? key! : 'not-configured',
+  {
+    auth: {
+      // Remember the login in this browser and keep it fresh automatically.
+      // (Supabase stores only a login token here, never the password.)
+      persistSession: true,
+      autoRefreshToken: true,
+      detectSessionInUrl: true,
+      storageKey: 'buildv8-auth',
+    },
+  },
 );
 
 export const SOFTWARE_BUCKET = 'software-files';

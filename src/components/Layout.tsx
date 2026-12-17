@@ -6,7 +6,8 @@ import type { Category, Software } from '../lib/types';
 import { Box, SoftwareIcon } from './ui';
 
 function Header() {
-  const { profile, session, signOut } = useAuth();
+  const { profile, session, loading, signOut } = useAuth();
+  const username = profile?.username ?? (session?.user.user_metadata?.username as string | undefined) ?? 'member';
   const [q, setQ] = useState('');
   const navigate = useNavigate();
 
@@ -31,10 +32,12 @@ function Header() {
           <span className="beta">Beta</span>
         </Link>
         <div className="header-right">
-          {session && profile ? (
+          {loading ? (
+            <>Checking your login…</>
+          ) : session ? (
             <>
-              Welcome back, <Link to={`/user/${profile.username}`}>{profile.username}</Link>!{' '}
-              <Link to="/invites">Invites</Link> · {profile.is_admin && <><Link to="/admin">Admin</Link> · </>}
+              Welcome back, <Link to={`/user/${username}`}>{username}</Link>!{' '}
+              <Link to="/invites">Invites</Link> · {profile?.is_admin && <><Link to="/admin">Admin</Link> · </>}
               <a href="#" onClick={(e) => { e.preventDefault(); signOut(); }}>Logout</a>
             </>
           ) : (
@@ -153,13 +156,18 @@ export function SetupNotice() {
 }
 
 export function Layout({ children, sidebar = true }: { children: ReactNode; sidebar?: boolean }) {
+  const { loading, session, profileError } = useAuth();
   return (
     <>
       <Header />
       <div className="wrap page">
         <main className="main">
           <SetupNotice />
-          {children}
+          {session && profileError && (
+            <div className="notice warn">You're logged in, but your profile didn't load: {profileError}</div>
+          )}
+          {/* Wait until we know who's logged in, so pages don't wrongly say "please log in". */}
+          {loading ? <Box title="Loading">Just a moment…</Box> : children}
         </main>
         {sidebar && <Sidebar />}
       </div>

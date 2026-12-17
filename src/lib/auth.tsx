@@ -6,6 +6,7 @@ import type { Profile } from './types';
 interface AuthState {
   session: Session | null;
   profile: Profile | null;
+  profileError: string | null;
   loading: boolean;
   refreshProfile: () => Promise<void>;
   signOut: () => Promise<void>;
@@ -14,6 +15,7 @@ interface AuthState {
 const AuthContext = createContext<AuthState>({
   session: null,
   profile: null,
+  profileError: null,
   loading: true,
   refreshProfile: async () => {},
   signOut: async () => {},
@@ -22,28 +24,43 @@ const AuthContext = createContext<AuthState>({
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [session, setSession] = useState<Session | null>(null);
   const [profile, setProfile] = useState<Profile | null>(null);
+  const [profileError, setProfileError] = useState<string | null>(null);
   const [loading, setLoading] = useState(isConfigured);
 
   const loadProfile = useCallback(async (userId: string | undefined) => {
     if (!userId) {
       setProfile(null);
+      setProfileError(null);
       return;
     }
-    const { data } = await supabase.from('profiles').select('*').eq('id', userId).maybeSingle();
+    const { data, error } = await supabase.from('profiles').select('*').eq('id', userId).maybeSingle();
+    if (error) {
+      // Keep any profile we already had: a failed reload shouldn't look like a logout.
+      setProfileError(error.message);
+      return;
+    }
+    setProfileError(data ? null : 'Your profile could not be found.');
     setProfile((data as Profile) ?? null);
   }, []);
 
   useEffect(() => {
     if (!isConfigured) return;
-    supabase.auth.getSession().then(async ({ data }) => {
-      setSession(data.session);
-      await loadProfile(data.session?.user.id);
-      setLoading(false);
-    });
+    let lastUserId: string | undefined;
+    supabase.auth.getSession()
+      .then(async ({ data }) => {
+        setSession(data.session);
+        lastUserId = data.session?.user.id;
+        await loadProfile(lastUserId);
+      })
+      .finally(() => setLoading(false));
     const { data: sub } = supabase.auth.onAuthStateChange((_event, s) => {
       setSession(s);
-      // Defer so we don't call Supabase inside its own callback.
-      setTimeout(() => loadProfile(s?.user.id), 0);
+      // Only reload the profile when the person changes (not on every token refresh).
+      // Deferred so we don't call Supabase inside its own callback.
+      if (s?.user.id !== lastUserId) {
+        lastUserId = s?.user.id;
+        setTimeout(() => loadProfile(lastUserId), 0);
+      }
     });
     return () => sub.subscription.unsubscribe();
   }, [loadProfile]);
@@ -51,6 +68,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const value: AuthState = {
     session,
     profile,
+    profileError,
     loading,
     refreshProfile: () => loadProfile(session?.user.id),
     signOut: async () => {
