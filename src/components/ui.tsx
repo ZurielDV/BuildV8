@@ -91,4 +91,4 @@ export function LoginPrompt({ what }: { what: string }) {
   );
 }
 
-export const SOFTWARE_SELECT = '*, categories(slug, name, icon), profiles(username)';
+export const SOFTWARE_SELECT = '*, categories(slug, name, icon), profiles!software_uploader_id_fkey(username)';

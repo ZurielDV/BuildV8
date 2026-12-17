@@ -140,7 +140,7 @@ export function GroupPage() {
     const g = data as Group | null;
     setGroup(g);
     if (!g) return;
-    const { data: m } = await supabase.from('group_members').select('*, profiles(username, avatar_url)').eq('group_id', g.id).order('joined_at');
+    const { data: m } = await supabase.from('group_members').select('*, profiles!group_members_user_id_fkey(username, avatar_url)').eq('group_id', g.id).order('joined_at');
     setMembers((m ?? []) as GroupMember[]);
   }, [slug]);
 
@@ -347,7 +347,7 @@ function DiscussionList({ group, isMember }: { group: Group; isMember: boolean }
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    supabase.from('discussions').select('*, profiles(username, avatar_url)').eq('group_id', group.id)
+    supabase.from('discussions').select('*, profiles!discussions_author_id_fkey(username, avatar_url)').eq('group_id', group.id)
       .order('is_pinned', { ascending: false }).order('last_reply_at', { ascending: false }).limit(100)
       .then(({ data }) => setRows((data ?? []) as Discussion[]));
   }, [group.id]);
@@ -409,8 +409,8 @@ export function DiscussionPage() {
     if (!isConfigured) { setD(null); return; }
     const [{ data: g }, { data: disc }, { data: r }] = await Promise.all([
       supabase.from('groups').select('*').eq('slug', slug ?? '').maybeSingle(),
-      supabase.from('discussions').select('*, profiles(username, avatar_url)').eq('id', id ?? '').maybeSingle(),
-      supabase.from('discussion_replies').select('*, profiles(username, avatar_url)').eq('discussion_id', id ?? '').order('created_at'),
+      supabase.from('discussions').select('*, profiles!discussions_author_id_fkey(username, avatar_url)').eq('id', id ?? '').maybeSingle(),
+      supabase.from('discussion_replies').select('*, profiles!discussion_replies_author_id_fkey(username, avatar_url)').eq('discussion_id', id ?? '').order('created_at'),
     ]);
     setGroup(g as Group | null);
     setD(disc as Discussion | null);

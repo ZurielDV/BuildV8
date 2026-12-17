@@ -21,12 +21,13 @@ export default function SoftwareDetail() {
 
   const load = useCallback(async () => {
     if (!isConfigured || !id) { setSw(null); return; }
-    const { data } = await supabase.from('software').select(SOFTWARE_SELECT).eq('id', id).maybeSingle();
+    const { data, error: loadError } = await supabase.from('software').select(SOFTWARE_SELECT).eq('id', id).maybeSingle();
+    if (loadError) setError(`Couldn't load this program: ${loadError.message}`);
     const s = data as Software | null;
     setSw(s);
     if (!s) return;
     const [{ data: c }, g] = await Promise.all([
-      supabase.from('comments').select('*, profiles(username, avatar_url)').eq('software_id', s.id).order('created_at'),
+      supabase.from('comments').select('*, profiles!comments_author_id_fkey(username, avatar_url)').eq('software_id', s.id).order('created_at'),
       s.group_id ? supabase.from('groups').select('slug, name').eq('id', s.group_id).maybeSingle() : Promise.resolve({ data: null }),
     ]);
     setComments((c ?? []) as Comment[]);
@@ -42,6 +43,7 @@ export default function SoftwareDetail() {
   }, [session, id]);
 
   if (sw === undefined) return <Loading />;
+  if (sw === null && error) return <ErrorNotice error={error} />;
   if (sw === null) return <Box title="Not found">This program doesn't exist, or it's still waiting for approval. <Link to="/">Back to the home page</Link>.</Box>;
 
   const isOwner = session?.user.id === sw.uploader_id;

@@ -22,10 +22,11 @@ export default function Admin() {
   const [error, setError] = useState<string | null>(null);
 
   const load = useCallback(async () => {
-    const [{ data: p }, { data: r }] = await Promise.all([
+    const [{ data: p, error: pe }, { data: r, error: re }] = await Promise.all([
       supabase.from('software').select(SOFTWARE_SELECT).eq('status', 'pending').order('created_at'),
-      supabase.from('reports').select('*, software(id, name, version, status), profiles(username)').eq('resolved', false).order('created_at'),
+      supabase.from('reports').select('*, software(id, name, version, status), profiles!reports_reporter_id_fkey(username)').eq('resolved', false).order('created_at'),
     ]);
+    if (pe || re) setError((pe ?? re)!.message);
     setPending((p ?? []) as Software[]);
     setReports((r ?? []) as unknown as Report[]);
   }, []);
