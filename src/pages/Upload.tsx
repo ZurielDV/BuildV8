@@ -1,9 +1,10 @@
-import { FormEvent, useEffect, useState } from 'react';
+import { FormEvent, useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { Box, ErrorNotice, LoginPrompt } from '../components/ui';
 import { useAuth } from '../lib/auth';
 import { ALLOWED_EXTENSIONS, IMAGE_BUCKET, isConfigured, MAX_FILE_BYTES, SOFTWARE_BUCKET, supabase } from '../lib/supabase';
 import type { Category, Group } from '../lib/types';
+import { formatDuration, uploadWithProgress, UploadProgress } from '../lib/upload';
 import { errorMessage, formatBytes, safeFileName, sha256Hex } from '../lib/util';
 
 const OS_OPTIONS = ['Windows', 'macOS', 'Linux', 'Android'];
@@ -38,6 +39,16 @@ export default function Upload() {
   const [shots, setShots] = useState<File[]>([]);
   const [agree, setAgree] = useState(false);
   const [busy, setBusy] = useState<string | null>(null);
+  const [progress, setProgress] = useState<UploadProgress | null>(null);
+  const cancelRef = useRef<(() => void) | null>(null);
+
+  // Warn before leaving the page in the middle of an upload.
+  useEffect(() => {
+    if (!busy) return;
+    const warn = (e: BeforeUnloadEvent) => { e.preventDefault(); e.returnValue = ''; };
+    window.addEventListener('beforeunload', warn);
+    return () => window.removeEventListener('beforeunload', warn);
+  }, [busy]);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -92,12 +103,14 @@ export default function Upload() {
       setBusy('Calculating checksum…');
       const sha256 = await sha256Hex(file);
 
-      setBusy(`Uploading ${file.name} (${formatBytes(file.size)})…`);
-      filePath = `${userId}/${crypto.randomUUID()}/${safeFileName(file.name)}`;
-      const { error: upErr } = await supabase.storage.from(SOFTWARE_BUCKET).upload(filePath, file, {
-        contentType: 'application/octet-stream',
-      });
-      if (upErr) throw upErr;
+      setBusy('Uploading…');
+      const path = `${userId}/${crypto.randomUUID()}/${safeFileName(file.name)}`;
+      setProgress({ loaded: 0, total: file.size, speed: 0 });
+      const upload = uploadWithProgress(SOFTWARE_BUCKET, path, file, setProgress);
+      cancelRef.current = upload.cancel;
+      await upload.promise;
+      filePath = path;
+      cancelRef.current = null;
 
       setBusy('Uploading images…');
       const iconPath = icon ? await uploadImage(userId, 'icons', icon) : null;
@@ -131,6 +144,8 @@ export default function Upload() {
       if (filePath) await supabase.storage.from(SOFTWARE_BUCKET).remove([filePath]);
       setError(errorMessage(err));
     } finally {
+      cancelRef.current = null;
+      setProgress(null);
       setBusy(null);
     }
   }
@@ -232,8 +247,31 @@ export default function Upload() {
             I made this software, or its licence allows me to share it, and it contains no malware.
           </label>
         </div>
+        {busy && (
+          <div className="upload-status">
+            <div className="row">
+              <b>{busy === 'Uploading…' && file ? `Uploading ${file.name}` : busy}</b>
+              <span className="spacer" />
+              {cancelRef.current && <button type="button" className="btn btn-grey btn-small" onClick={() => cancelRef.current?.()}>Cancel</button>}
+            </div>
+            {progress && busy === 'Uploading…' && (
+              <>
+                <div className="progress" role="progressbar" aria-valuemin={0} aria-valuemax={100}
+                  aria-valuenow={Math.round((progress.loaded / progress.total) * 100)}>
+                  <div className="progress-fill" style={{ width: `${(progress.loaded / progress.total) * 100}%` }} />
+                  <span className="progress-text">{Math.floor((progress.loaded / progress.total) * 100)}%</span>
+                </div>
+                <div className="small muted">
+                  {formatBytes(progress.loaded)} of {formatBytes(progress.total)}
+                  {progress.speed > 0 && <> · {formatBytes(progress.speed)}/s · about {formatDuration((progress.total - progress.loaded) / progress.speed)} left</>}
+                </div>
+              </>
+            )}
+            <div className="small muted">Please keep this page open until the upload finishes.</div>
+          </div>
+        )}
         <button className="btn btn-green" type="submit" disabled={!ready || !!busy} style={{ fontSize: 13, padding: '7px 18px' }}>
-          {busy ?? 'Upload Software'}
+          {busy ? 'Please wait…' : 'Upload Software'}
         </button>
       </form>
     </Box>

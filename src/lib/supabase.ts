@@ -13,6 +13,8 @@ export const configProblem: string | null =
   : null;
 
 export const isConfigured = configProblem === null;
+export const supabaseUrl = (url ?? '').replace(/\/+$/, '');
+export const supabaseKey = key ?? '';
 
 // When Supabase isn't set up yet, we still create a client pointing nowhere so the
 // site renders and shows a friendly setup message instead of crashing.
