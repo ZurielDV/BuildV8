@@ -46,7 +46,7 @@ update public.profiles set is_admin = true where username = 'YOUR_USERNAME';
 ## 5. Running it
 
 - **In Bolt.new**: import this repository, add the `.env` file from step 3, and Bolt runs it automatically.
-- **On your own computer**: install Node.js 20 or newer, then run `npm install` and `npm run dev`, and open http://localhost:8080.
+- **On your own computer**: install Node.js 22 or newer, then run `npm install` and `npm run dev`, and open http://localhost:8080.
 
 ## 6. Putting it online
 
