@@ -42,7 +42,11 @@ export default function Upload() {
 
   useEffect(() => {
     if (!isConfigured) return;
-    supabase.from('categories').select('*').order('sort_order').then(({ data }) => setCats((data ?? []) as Category[]));
+    supabase.from('categories').select('*').order('sort_order').then(({ data, error: e }) => {
+      if (e) setError(`Couldn't load the categories: ${e.message}`);
+      else if (!data?.length) setError("Couldn't load the categories: the database returned none. See SETUP.md, \"If the site can't read the database\".");
+      setCats((data ?? []) as Category[]);
+    });
   }, []);
 
   useEffect(() => {

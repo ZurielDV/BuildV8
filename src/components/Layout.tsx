@@ -61,11 +61,12 @@ function Sidebar() {
   const [cats, setCats] = useState<(Category & { count: number })[]>([]);
   const [tags, setTags] = useState<[string, number][]>([]);
   const [hot, setHot] = useState<Software[]>([]);
+  const [catError, setCatError] = useState<string | null>(null);
 
   useEffect(() => {
     if (!isConfigured) return;
     (async () => {
-      const [{ data: c }, { data: s }] = await Promise.all([
+      const [{ data: c, error: ce }, { data: s }] = await Promise.all([
         supabase.from('categories').select('*').order('sort_order'),
         supabase.from('software').select('category_id, tags').eq('status', 'approved').limit(1000),
       ]);
@@ -75,6 +76,7 @@ function Sidebar() {
         counts.set(row.category_id, (counts.get(row.category_id) ?? 0) + 1);
         for (const t of row.tags) tagCounts.set(t, (tagCounts.get(t) ?? 0) + 1);
       }
+      if (ce) setCatError(ce.message);
       setCats(((c ?? []) as Category[]).map((cat) => ({ ...cat, count: counts.get(cat.id) ?? 0 })));
       setTags([...tagCounts.entries()].sort((a, b) => b[1] - a[1]).slice(0, 40).sort((a, b) => a[0].localeCompare(b[0])));
 
@@ -97,7 +99,8 @@ function Sidebar() {
               <span className="count">({c.count})</span>
             </li>
           ))}
-          {!cats.length && <li className="muted">No categories yet.</li>}
+          {catError && <li className="small" style={{ color: '#8c1d1d' }}>Couldn't load categories: {catError}</li>}
+          {!cats.length && !catError && <li className="muted">No categories yet.</li>}
         </ul>
       </Box>
       <Box title="Tag Cloud" bodyless>

@@ -52,6 +52,11 @@ update public.profiles set is_admin = true where username = 'YOUR_USERNAME';
 
 Netlify and Vercel both work (Bolt can deploy to Netlify for you). Add the two `VITE_SUPABASE_...` values as environment variables in the host's settings, and update the Site URL in step 2 to your real address. The `public/_redirects` (Netlify) and `vercel.json` (Vercel) files are already here so links to pages like `/groups/my-group` work.
 
+## If the site can't read the database
+
+Signs: the category list on the Upload page is empty, the sidebar says "Couldn't load categories", or you see "permission denied" errors.
+Some Supabase projects don't open new tables to the website automatically. Fix it once by running `supabase/fix-permissions.sql` in the SQL Editor, the same way as step 1. It's safe to run more than once.
+
 ## Things to know
 
 - **File size limit:** 50 MB per file, which is the most Supabase's free plan allows. On a paid plan you can raise it: change `file_size_limit` on the `software-files` bucket in Supabase (Storage → bucket settings) and `MAX_FILE_BYTES` in `src/lib/supabase.ts`.
