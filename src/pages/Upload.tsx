@@ -1,6 +1,7 @@
 import { FormEvent, useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { Box, ErrorNotice, LoginPrompt } from '../components/ui';
+import { ScreenshotPicker, Shot, uploadShots } from '../components/ScreenshotPicker';
 import { useAuth } from '../lib/auth';
 import { ALLOWED_EXTENSIONS, IMAGE_BUCKET, isConfigured, MAX_FILE_BYTES, SOFTWARE_BUCKET, supabase } from '../lib/supabase';
 import type { Category, Group } from '../lib/types';
@@ -36,7 +37,7 @@ export default function Upload() {
   const [groupId, setGroupId] = useState(params.get('group') ?? '');
   const [file, setFile] = useState<File | null>(null);
   const [icon, setIcon] = useState<File | null>(null);
-  const [shots, setShots] = useState<File[]>([]);
+  const [shots, setShots] = useState<Shot[]>([]);
   const [agree, setAgree] = useState(false);
   const [busy, setBusy] = useState<string | null>(null);
   const [progress, setProgress] = useState<UploadProgress | null>(null);
@@ -115,7 +116,7 @@ export default function Upload() {
       setBusy('Uploading images…');
       const iconPath = icon ? await uploadImage(userId, 'icons', icon) : null;
       const shotPaths: string[] = [];
-      for (const s of shots.slice(0, 5)) shotPaths.push(await uploadImage(userId, 'screenshots', s));
+      shotPaths.push(...await uploadShots(userId, shots, (n, total) => setBusy(`Uploading screenshot ${n} of ${total}…`)));
 
       setBusy('Saving…');
       const { data, error: insErr } = await supabase.from('software').insert({
@@ -236,10 +237,10 @@ export default function Upload() {
             <label>Icon <span className="hint">(optional, square image)</span></label>
             <input type="file" accept="image/png,image/jpeg,image/gif,image/webp" onChange={(e) => setIcon(e.target.files?.[0] ?? null)} />
           </div>
-          <div className="form-row">
-            <label>Screenshots <span className="hint">(optional, up to 5)</span></label>
-            <input type="file" multiple accept="image/png,image/jpeg,image/gif,image/webp" onChange={(e) => setShots([...(e.target.files ?? [])].slice(0, 5))} />
-          </div>
+        </div>
+        <div className="form-row">
+          <label>Screenshots <span className="hint">(optional, up to 5)</span></label>
+          <ScreenshotPicker shots={shots} onChange={setShots} disabled={!!busy} />
         </div>
         <div className="form-row checks">
           <label>

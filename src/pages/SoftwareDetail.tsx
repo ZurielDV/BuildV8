@@ -1,8 +1,9 @@
 import { FormEvent, useCallback, useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { Avatar, Box, Empty, ErrorNotice, Loading, LoginPrompt, SOFTWARE_SELECT, SoftwareIcon, Stars } from '../components/ui';
+import { savedShots, ScreenshotPicker, Shot, uploadShots } from '../components/ScreenshotPicker';
 import { useAuth } from '../lib/auth';
-import { imageUrl, isConfigured, SOFTWARE_BUCKET, supabase } from '../lib/supabase';
+import { IMAGE_BUCKET, imageUrl, isConfigured, SOFTWARE_BUCKET, supabase } from '../lib/supabase';
 import type { Comment, Software } from '../lib/types';
 import { errorMessage, formatBytes, formatDate, formatNumber, timeAgo } from '../lib/util';
 
@@ -18,6 +19,8 @@ export default function SoftwareDetail() {
   const [error, setError] = useState<string | null>(null);
   const [downloading, setDownloading] = useState(false);
   const [showReport, setShowReport] = useState(false);
+  const [editShots, setEditShots] = useState<Shot[] | null>(null);
+  const [savingShots, setSavingShots] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     if (!isConfigured || !id) { setSw(null); return; }
@@ -99,6 +102,26 @@ export default function SoftwareDetail() {
     if (!sw) return;
     const { error: e } = await supabase.rpc('set_editors_pick', { sid: sw.id, pick: !sw.is_editors_pick });
     if (e) setError(e.message); else load();
+  }
+
+  async function saveScreenshots() {
+    if (!sw || !session || !editShots) return;
+    setError(null);
+    try {
+      const paths = await uploadShots(session.user.id, editShots, (n, total) => setSavingShots(`Uploading ${n} of ${total}…`));
+      setSavingShots('Saving…');
+      const { error: e } = await supabase.from('software').update({ screenshot_urls: paths }).eq('id', sw.id);
+      if (e) throw e;
+      // Tidy up images that were taken out (only works for your own images, which is fine).
+      const removed = sw.screenshot_urls.filter((p) => !paths.includes(p) && p.startsWith(`${session.user.id}/`));
+      if (removed.length) await supabase.storage.from(IMAGE_BUCKET).remove(removed);
+      setSw({ ...sw, screenshot_urls: paths });
+      setEditShots(null);
+    } catch (e) {
+      setError(errorMessage(e));
+    } finally {
+      setSavingShots(null);
+    }
   }
 
   async function remove() {
@@ -188,14 +211,31 @@ export default function SoftwareDetail() {
         </Box>
       </div>
 
-      {sw.screenshot_urls.length > 0 && (
-        <Box title="Screenshots">
-          <div className="shots">
-            {sw.screenshot_urls.map((u) => {
-              const src = imageUrl(u);
-              return src ? <a key={u} href={src} target="_blank" rel="noopener noreferrer"><img src={src} alt={`${sw.name} screenshot`} /></a> : null;
-            })}
-          </div>
+      {(sw.screenshot_urls.length > 0 || isOwner || isAdmin) && (
+        <Box
+          title={`Screenshots${sw.screenshot_urls.length ? ` (${sw.screenshot_urls.length})` : ''}`}
+          right={(isOwner || isAdmin) && !editShots && (
+            <button className="btn btn-grey btn-small" onClick={() => setEditShots(savedShots(sw.screenshot_urls))}>Edit screenshots</button>
+          )}
+        >
+          {editShots ? (
+            <>
+              <ScreenshotPicker shots={editShots} onChange={setEditShots} disabled={!!savingShots} />
+              <div className="row mt">
+                <button className="btn btn-green btn-small" onClick={saveScreenshots} disabled={!!savingShots}>{savingShots ?? 'Save screenshots'}</button>
+                <button className="btn btn-grey btn-small" onClick={() => setEditShots(null)} disabled={!!savingShots}>Cancel</button>
+              </div>
+            </>
+          ) : sw.screenshot_urls.length ? (
+            <div className="shots">
+              {sw.screenshot_urls.map((u) => {
+                const src = imageUrl(u);
+                return src ? <a key={u} href={src} target="_blank" rel="noopener noreferrer"><img src={src} alt={`${sw.name} screenshot`} /></a> : null;
+              })}
+            </div>
+          ) : (
+            <p className="muted">No screenshots yet. Click <b>Edit screenshots</b> to add some.</p>
+          )}
         </Box>
       )}
 

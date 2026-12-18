@@ -341,3 +341,44 @@ textarea { min-height: 90px; resize: vertical; }
   font: bold 11px Verdana, sans-serif; color: #1f3d10; text-shadow: 0 1px 0 rgba(255,255,255,.8);
 }
 @media (prefers-reduced-motion: reduce) { .progress-fill { animation: none; } }
+
+/* Screenshot picker: glossy drop zone + five slots */
+.shot-drop {
+  display: flex; flex-direction: column; align-items: center; gap: 2px;
+  padding: 14px 10px; text-align: center; cursor: pointer;
+  border: 2px dashed #8fb1d6; border-radius: 8px;
+  background: linear-gradient(to bottom, #fbfdff 0, #eaf3fc 50%, #dfecf9 51%, #e9f2fb 100%);
+  box-shadow: inset 0 1px 0 #fff;
+  transition: border-color .15s, background .15s;
+}
+.shot-drop:hover, .shot-drop:focus { border-color: #3d8fde; outline: none; }
+.shot-drop.over { border-color: #4cae0b; border-style: solid; background: linear-gradient(to bottom, #f4fdea, #def4c8); }
+.shot-drop.full { cursor: default; opacity: .75; }
+.shot-drop-icon { font-size: 26px; line-height: 1; }
+.shot-drop-title { font: bold 13px 'Trebuchet MS', Arial, sans-serif; color: #1d4f8c; }
+.shot-slots { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; margin: 10px 0 4px; }
+.shot-slot {
+  position: relative; aspect-ratio: 4 / 3; overflow: hidden;
+  border: 1px solid #a9c3de; border-radius: 6px; background: #fff;
+  box-shadow: 0 1px 3px rgba(28,72,128,.15);
+}
+.shot-slot img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.shot-slot.empty {
+  display: flex; align-items: center; justify-content: center;
+  border-style: dashed; background: repeating-linear-gradient(135deg, #f5f8fb 0 6px, #edf2f7 6px 12px); box-shadow: none;
+}
+.shot-slot.empty span { font: bold 18px 'Trebuchet MS'; color: #c3d2e2; }
+.shot-remove {
+  position: absolute; top: 4px; right: 4px; width: 20px; height: 20px; padding: 0; cursor: pointer;
+  font: bold 13px/18px Arial, sans-serif; color: #fff; border-radius: 50%; border: 1px solid #9a1b1b;
+  background: linear-gradient(to bottom, #f48a8a 0, #e04b4b 50%, #cc3030 51%, #d94040 100%);
+  box-shadow: 0 1px 2px rgba(0,0,0,.3);
+}
+.shot-tools {
+  position: absolute; left: 0; right: 0; bottom: 0; display: flex; justify-content: space-between; align-items: center;
+  padding: 2px 4px; font: bold 10px Verdana; color: #fff;
+  background: linear-gradient(to bottom, rgba(29,79,140,.55), rgba(13,50,96,.85));
+}
+.shot-tools button { background: none; border: 0; color: #fff; cursor: pointer; font-size: 10px; padding: 0 3px; }
+.shot-tools button:disabled { opacity: .3; cursor: default; }
+@media (max-width: 600px) { .shot-slots { grid-template-columns: repeat(3, 1fr); } }
