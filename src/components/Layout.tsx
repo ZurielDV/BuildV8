@@ -4,6 +4,7 @@ import { useAuth } from '../lib/auth';
 import { configProblem, isConfigured, supabase } from '../lib/supabase';
 import type { Category, Software } from '../lib/types';
 import { Box, SoftwareIcon } from './ui';
+import { LogoMark } from './Logo';
 
 function Header() {
   const { profile, session, loading, signOut } = useAuth();
@@ -28,8 +29,14 @@ function Header() {
     <header className="site-header">
       <div className="wrap">
         <Link to="/" className="logo">
-          <span className="logo-text">Build <b>V8</b></span>
-          <span className="beta">Beta</span>
+          <LogoMark />
+          <span className="logo-words">
+            <span className="logo-line">
+              <span className="logo-text">Build <b>V8</b></span>
+              <span className="beta">Beta</span>
+            </span>
+            <span className="logo-tagline">Download. Share. Build together.</span>
+          </span>
         </Link>
         <div className="header-right">
           {loading ? (

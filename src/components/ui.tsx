@@ -71,7 +71,12 @@ export function Avatar({ username, url, big }: { username?: string | null; url?:
 }
 
 export function Loading() {
-  return <div className="empty">Loading…</div>;
+  return (
+    <div className="empty loading">
+      <span className="spinner" aria-hidden="true">{Array.from({ length: 8 }, (_, i) => <i key={i} />)}</span>
+      Loading…
+    </div>
+  );
 }
 
 export function Empty({ children }: { children: ReactNode }) {

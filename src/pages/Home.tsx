@@ -56,7 +56,10 @@ export default function Home() {
             <div className="label">Editor's Pick</div>
             {pick ? (
               <>
-                <div className="row" style={{ justifyContent: 'center' }}><SoftwareIcon sw={pick} big /></div>
+                <div className="row pick-icon" style={{ justifyContent: 'center' }}>
+                  <span className="starburst" aria-hidden="true" />
+                  <SoftwareIcon sw={pick} big />
+                </div>
                 <div className="mt"><Link className="sw-name" to={`/software/${pick.id}`}>{pick.name}</Link></div>
                 <Stars value={pick.rating_avg} count={pick.rating_count} />
               </>
