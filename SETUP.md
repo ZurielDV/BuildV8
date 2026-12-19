@@ -57,6 +57,10 @@ Netlify and Vercel both work (Bolt can deploy to Netlify for you). Add the two `
 Signs: the category list on the Upload page is empty, the sidebar says "Couldn't load categories", or you see "permission denied" errors.
 Some Supabase projects don't open new tables to the website automatically. Fix it once by running `supabase/fix-permissions.sql` in the SQL Editor, the same way as step 1. It's safe to run more than once.
 
+## Category suggestions
+
+Members can suggest new categories on the Categories page, and admins approve or reject them on the Admin page. New projects get this from `schema.sql`. If your project was set up before this was added, run `supabase/category-suggestions.sql` once in the SQL Editor (SQL Editor → New query → paste → Run). Running it twice does no harm.
+
 ## Things to know
 
 - **File size limit:** 50 MB per file, which is the most Supabase's free plan allows. On a paid plan you can raise it: change `file_size_limit` on the `software-files` bucket in Supabase (Storage → bucket settings) and `MAX_FILE_BYTES` in `src/lib/supabase.ts`.

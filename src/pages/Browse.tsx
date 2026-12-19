@@ -1,6 +1,7 @@
 import { FormEvent, ReactNode, useEffect, useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { CategoryIcon } from '../components/CategoryIcon';
+import { SuggestCategory } from '../components/CategorySuggestions';
 import { Box, Empty, Loading, SOFTWARE_SELECT, SoftwareRow } from '../components/ui';
 import { isConfigured, supabase } from '../lib/supabase';
 import type { Category, Software } from '../lib/types';
@@ -14,6 +15,7 @@ export function Categories() {
     supabase.from('categories').select('*').order('sort_order').then(({ data }) => setCats((data ?? []) as Category[]));
   }, []);
   return (
+    <>
     <Box title="All Categories" bodyless>
       {cats === null ? <Loading /> : (
         <div className="cat-grid">
@@ -26,6 +28,8 @@ export function Categories() {
         </div>
       )}
     </Box>
+    <SuggestCategory />
+    </>
   );
 }
 

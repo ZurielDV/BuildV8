@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
+import { AdminCategorySuggestions } from '../components/CategorySuggestions';
 import { Box, Empty, ErrorNotice, Loading, SOFTWARE_SELECT } from '../components/ui';
 import { useAuth } from '../lib/auth';
 import { SOFTWARE_BUCKET, supabase } from '../lib/supabase';
@@ -106,6 +107,7 @@ export default function Admin() {
           </table>
         ) : <Empty>No open reports.</Empty>}
       </Box>
+      <AdminCategorySuggestions />
     </>
   );
 }
