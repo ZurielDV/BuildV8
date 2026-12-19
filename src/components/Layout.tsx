@@ -5,6 +5,7 @@ import { configProblem, isConfigured, supabase } from '../lib/supabase';
 import type { Category, Software } from '../lib/types';
 import { Box, SoftwareIcon } from './ui';
 import { LogoMark } from './Logo';
+import { CategoryIcon } from './CategoryIcon';
 
 function Header() {
   const { profile, session, loading, signOut } = useAuth();
@@ -72,6 +73,7 @@ function Sidebar() {
   const [tags, setTags] = useState<[string, number][]>([]);
   const [hot, setHot] = useState<Software[]>([]);
   const [catError, setCatError] = useState<string | null>(null);
+  const [allTags, setAllTags] = useState(false);
 
   useEffect(() => {
     if (!isConfigured) return;
@@ -88,7 +90,7 @@ function Sidebar() {
       }
       if (ce) setCatError(ce.message);
       setCats(((c ?? []) as Category[]).map((cat) => ({ ...cat, count: counts.get(cat.id) ?? 0 })));
-      setTags([...tagCounts.entries()].sort((a, b) => b[1] - a[1]).slice(0, 40).sort((a, b) => a[0].localeCompare(b[0])));
+      setTags([...tagCounts.entries()].sort((a, b) => b[1] - a[1]).slice(0, 150).sort((a, b) => a[0].localeCompare(b[0])));
 
       const { data: h } = await supabase.from('software').select('id, name, version, icon_url, categories(icon)')
         .eq('status', 'approved').order('updated_at', { ascending: false }).limit(6);
@@ -104,7 +106,7 @@ function Sidebar() {
         <ul className="cat-list">
           {cats.map((c) => (
             <li key={c.id}>
-              <span className="emoji">{c.icon}</span>
+              <span className="emoji"><CategoryIcon slug={c.slug} emoji={c.icon} size={18} /></span>
               <Link to={`/category/${c.slug}`}>{c.name}</Link>
               <span className="count">({c.count})</span>
             </li>
@@ -113,8 +115,10 @@ function Sidebar() {
           {!cats.length && !catError && <li className="muted">No categories yet.</li>}
         </ul>
       </Box>
-      <Box title="Tag Cloud" bodyless>
-        <div className="tag-cloud">
+      <Box title="Tag Cloud" bodyless right={tags.length > 25 && (
+        <a href="#" onClick={(e) => { e.preventDefault(); setAllTags(!allTags); }}>{allTags ? 'Show fewer' : `Show all ${tags.length} »`}</a>
+      )}>
+        <div className={`tag-cloud${allTags ? ' expanded' : ''}`}>
           {tags.map(([t, n]) => (
             <Link key={t} to={`/search?tag=${encodeURIComponent(t)}`} style={{ fontSize: `${10 + Math.round((n / max) * 10)}px` }}>{t}</Link>
           ))}

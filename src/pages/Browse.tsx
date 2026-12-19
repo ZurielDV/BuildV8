@@ -1,5 +1,6 @@
-import { FormEvent, useEffect, useState } from 'react';
+import { FormEvent, ReactNode, useEffect, useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
+import { CategoryIcon } from '../components/CategoryIcon';
 import { Box, Empty, Loading, SOFTWARE_SELECT, SoftwareRow } from '../components/ui';
 import { isConfigured, supabase } from '../lib/supabase';
 import type { Category, Software } from '../lib/types';
@@ -15,16 +16,14 @@ export function Categories() {
   return (
     <Box title="All Categories" bodyless>
       {cats === null ? <Loading /> : (
-        <table className="table">
-          <tbody>
-            {cats.map((c) => (
-              <tr key={c.id}>
-                <td style={{ width: 30, fontSize: 20 }}>{c.icon}</td>
-                <td><Link className="sw-name" to={`/category/${c.slug}`}>{c.name}</Link></td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+        <div className="cat-grid">
+          {cats.map((c) => (
+            <Link key={c.id} className="cat-card" to={`/category/${c.slug}`}>
+              <CategoryIcon slug={c.slug} emoji={c.icon} size={40} />
+              <span>{c.name}</span>
+            </Link>
+          ))}
+        </div>
       )}
     </Box>
   );
@@ -33,7 +32,7 @@ export function Categories() {
 type Sort = 'new' | 'downloads' | 'rating' | 'name';
 
 function SoftwareList({ title, categoryId, query, tag, sort, page, onPage, onSort }: {
-  title: string; categoryId?: number; query?: string; tag?: string; sort: Sort; page: number;
+  title: ReactNode; categoryId?: number; query?: string; tag?: string; sort: Sort; page: number;
   onPage: (p: number) => void; onSort: (s: Sort) => void;
 }) {
   const [rows, setRows] = useState<Software[] | null>(null);
@@ -100,7 +99,7 @@ export function CategoryPage() {
   if (cat === undefined) return <Loading />;
   if (cat === null) return <Box title="Category not found">That category doesn't exist. <Link to="/categories">See all categories</Link>.</Box>;
   return (
-    <SoftwareList title={`${cat.icon} ${cat.name}`} categoryId={cat.id} sort={sort} page={page}
+    <SoftwareList title={<span className="title-with-icon"><CategoryIcon slug={cat.slug} emoji={cat.icon} size={20} />{cat.name}</span>} categoryId={cat.id} sort={sort} page={page}
       onPage={setPage} onSort={(s) => { setSort(s); setPage(0); }} />
   );
 }
